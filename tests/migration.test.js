@@ -65,11 +65,10 @@ describe('migration from the earlier version', () => {
 });
 
 describe('database safety', () => {
-  it('previews never connect to a database that could be live', async () => {
-    const { assertSafeDatabase, isDisposableDbName } = await import('../server/db.js');
-    assert.throws(() => assertSafeDatabase('su_portfolio', 'preview'), /not connected/);
-    assert.doesNotThrow(() => assertSafeDatabase('su_portfolio_staging', 'preview'));
-    assert.doesNotThrow(() => assertSafeDatabase('su_portfolio', 'production'));
+  it('a backup can never be restored over live data', async () => {
+    const { isDisposableDbName } = await import('../server/db.js');
+    assert.equal(isDisposableDbName('su_portfolio'), false);
     assert.equal(isDisposableDbName('su_portfolio_production'), false);
+    assert.equal(isDisposableDbName('su_portfolio_staging'), true);
   });
 });

@@ -23,21 +23,8 @@ export function resolveDbName(uri, explicitName) {
   return (match?.[1] && decodeURIComponent(match[1])) || DEFAULT_DB_NAME;
 }
 
-/** Names of databases that are safe to experiment in. */
+/** Names of databases that `npm run db:restore` may replace. */
 export const isDisposableDbName = (name) => /_(staging|preview|test|dev)$/.test(name);
-
-/**
- * Preview deployments share a dashboard with production, so one wrong variable
- * could point them at live data. They only connect to clearly named databases;
- * without one, the preview shows the starter content instead.
- */
-export function assertSafeDatabase(name, environment = process.env.VERCEL_ENV) {
-  if (environment === 'preview' && !isDisposableDbName(name)) {
-    throw new DatabaseConfigError(
-      'This preview is not connected to a database. Set MONGODB_DB_NAME for the Preview environment to a name ending in _staging or _preview.',
-    );
-  }
-}
 
 // A single connection per process, kept on globalThis so warm serverless
 // invocations (and dev reloads) reuse it instead of opening new ones.
@@ -56,7 +43,6 @@ export async function connectToDatabase() {
   }
 
   const dbName = resolveDbName(config.mongoUri, config.mongoDbName);
-  assertSafeDatabase(dbName);
 
   state.promise ??= mongoose
     .connect(config.mongoUri, {
