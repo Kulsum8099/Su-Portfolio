@@ -1,26 +1,29 @@
 import { useState } from 'react';
 import { PASSWORD_MIN_LENGTH, passwordProblem } from '../../../shared/content';
-import { usePageMeta } from '../../hooks/usePageMeta';
 import { adminApi } from '../api';
-import { TextField } from '../components/Field';
-import Section from '../components/Section';
 import { useAuth, useToast } from '../context';
+import { Field } from '../fields/shell';
+import { FormContext, useFormErrors } from '../forms';
+import { PageHeader } from '../ui/basics';
 
 const EMPTY = { currentPassword: '', newPassword: '', confirmPassword: '' };
+const FIELDS = [
+  ['currentPassword', 'Current password', 'current-password'],
+  ['newPassword', 'New password', 'new-password'],
+  ['confirmPassword', 'Repeat the new password', 'new-password'],
+];
 
 const AccountPage = () => {
   const { admin, logout } = useAuth();
   const notify = useToast();
   const [form, setForm] = useState(EMPTY);
-  const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
-  usePageMeta({ title: 'Account · Admin', noIndex: true });
+  const { setErrors, show, context } = useFormErrors();
 
-  const update = (name) => (value) => {
-    setForm((current) => ({ ...current, [name]: value }));
-    setErrors((current) => ({ ...current, [name]: undefined }));
+  const fail = (problems) => {
+    setErrors(problems);
+    show(Object.keys(problems)[0]);
   };
-
   const handleSubmit = async (event) => {
     event.preventDefault();
     const problems = {};
@@ -28,18 +31,16 @@ const AccountPage = () => {
     if (!form.currentPassword) problems.currentPassword = 'Enter your current password.';
     if (weakness) problems.newPassword = weakness;
     if (form.confirmPassword !== form.newPassword) problems.confirmPassword = 'The passwords don’t match.';
-    if (Object.keys(problems).length > 0) {
-      setErrors(problems);
-      return;
-    }
+    if (Object.keys(problems).length > 0) return fail(problems);
 
     setSaving(true);
     try {
       await adminApi.changePassword(form.currentPassword, form.newPassword);
       setForm(EMPTY);
-      notify('Password updated. Other devices were signed out.');
+      setErrors({});
+      notify('Password changed. Other devices were signed out.');
     } catch (error) {
-      setErrors(error.fields ?? {});
+      if (Object.keys(error.fields ?? {}).length) fail(error.fields);
       notify(error.message, { tone: 'error' });
     } finally {
       setSaving(false);
@@ -47,59 +48,32 @@ const AccountPage = () => {
   };
 
   return (
-    <>
-      <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Account</h1>
-      <p className="mt-1 text-sm text-text-secondary">Signed in as {admin?.email}.</p>
-
-      <div className="mt-8 grid max-w-2xl gap-6">
-        <Section id="password" title="Change password" description={`Use at least ${PASSWORD_MIN_LENGTH} characters. A passphrase of a few words works well.`}>
-          <form onSubmit={handleSubmit} noValidate className="grid gap-5">
+    <FormContext value={context}>
+      <PageHeader title="Account" description={`Signed in as ${admin?.email}.`} />
+      <div className="grid max-w-2xl gap-5">
+        <section className="panel p-4 sm:p-6">
+          <h2>Change password</h2>
+          <p className="mt-1 text-soft">Use at least {PASSWORD_MIN_LENGTH} characters. A few unrelated words work well.</p>
+          <form onSubmit={handleSubmit} noValidate className="mt-4 grid gap-4">
             {/* Lets password managers attach the new password to the right account. */}
             <input type="text" name="username" autoComplete="username" value={admin?.email ?? ''} readOnly hidden />
-            <TextField
-              path="currentPassword"
-              label="Current password"
-              type="password"
-              autoComplete="current-password"
-              value={form.currentPassword}
-              onChange={update('currentPassword')}
-              error={errors.currentPassword}
-            />
-            <TextField
-              path="newPassword"
-              label="New password"
-              type="password"
-              autoComplete="new-password"
-              value={form.newPassword}
-              onChange={update('newPassword')}
-              error={errors.newPassword}
-            />
-            <TextField
-              path="confirmPassword"
-              label="Repeat the new password"
-              type="password"
-              autoComplete="new-password"
-              value={form.confirmPassword}
-              onChange={update('confirmPassword')}
-              error={errors.confirmPassword}
-            />
-            <div>
-              <button type="submit" className="btn btn-primary" disabled={saving}>
-                {saving ? 'Updating…' : 'Update password'}
-              </button>
-            </div>
+            {FIELDS.map(([name, label, autoComplete]) => (
+              <Field key={name} path={name} def={{ label }} onChange={(value) => setForm((current) => ({ ...current, [name]: value }))}>
+                {({ props, change }) => <input {...props} type="password" autoComplete={autoComplete} className="input" value={form[name]} onChange={(event) => change(event.target.value)} />}
+              </Field>
+            ))}
+            <button type="submit" className="btn btn-primary justify-self-start" disabled={saving}>{saving ? 'Changing…' : 'Change password'}</button>
           </form>
-        </Section>
-
-        <Section id="sessions" title="Sign out" description="Ends this session on this device.">
+        </section>
+        <section className="panel flex flex-wrap items-center justify-between gap-3 p-4 sm:p-6">
           <div>
-            <button type="button" className="btn btn-secondary" onClick={logout}>
-              Sign out
-            </button>
+            <h2>Sign out</h2>
+            <p className="mt-1 text-soft">Ends the session on this device.</p>
           </div>
-        </Section>
+          <button type="button" className="btn btn-secondary" onClick={logout}>Sign out</button>
+        </section>
       </div>
-    </>
+    </FormContext>
   );
 };
 

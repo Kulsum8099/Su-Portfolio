@@ -1,19 +1,18 @@
 import { Outlet, ScrollRestoration } from 'react-router';
+import './admin.css';
 import AuthProvider from './AuthProvider';
 import ToastProvider from './ToastProvider';
 
-/** Everything under /admin: auth + notifications. The public site's cursor,
-    smooth scrolling and loader are intentionally absent here. */
+/** Everything under /admin: sign-in state and notifications. */
 const AdminRoot = () => (
-  <AuthProvider>
-    <ToastProvider>
-      <div className="grid-overlay opacity-50" aria-hidden="true" />
-      <div className="relative z-10 min-h-svh">
+  <div className="adm">
+    <AuthProvider>
+      <ToastProvider>
         <Outlet />
-      </div>
-      <ScrollRestoration />
-    </ToastProvider>
-  </AuthProvider>
+        <ScrollRestoration />
+      </ToastProvider>
+    </AuthProvider>
+  </div>
 );
 
 export default AdminRoot;

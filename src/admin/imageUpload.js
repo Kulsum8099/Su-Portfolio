@@ -44,6 +44,18 @@ export async function prepareImage(file) {
   return { blob, width: canvas.width, height: canvas.height };
 }
 
+export const ACCEPT = { image: 'image/jpeg,image/png,image/webp,image/gif,image/avif', file: 'application/pdf' };
+
+/** Checks, shrinks if needed, and uploads one file. Resolves to the stored file. */
+export async function uploadFile(file, upload) {
+  if (file.type === 'application/pdf') {
+    if (file.size > MAX_UPLOAD_BYTES) throw new Error('PDFs must be 4 MB or smaller.');
+    return upload(file, file.name);
+  }
+  const { blob } = await prepareImage(file);
+  return upload(blob, file.name);
+}
+
 /** Reads the pixel size of an image URL (for pasted links). */
 export function measureImage(url) {
   return new Promise((resolve, reject) => {

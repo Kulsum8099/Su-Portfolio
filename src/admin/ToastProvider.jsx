@@ -1,27 +1,26 @@
 import { useCallback, useState } from 'react';
-import { HiOutlineCheckCircle, HiOutlineExclamationTriangle, HiOutlineInformationCircle, HiXMark } from 'react-icons/hi2';
+import Icon from '../components/Icon';
 import { ToastContext } from './context';
 
 const TONES = {
-  success: { icon: HiOutlineCheckCircle, className: 'border-neon-green/40 text-neon-green' },
-  error: { icon: HiOutlineExclamationTriangle, className: 'border-danger/50 text-danger' },
-  info: { icon: HiOutlineInformationCircle, className: 'border-electric-blue/40 text-electric-blue' },
+  success: { icon: 'check', className: 'bg-green' },
+  error: { icon: 'close', className: 'bg-pink' },
+  info: { icon: 'lightbulb', className: 'bg-blue' },
 };
 
 let nextId = 0;
 
-/** Short confirmations ("Saved") announced politely to screen readers. */
+/** Short confirmations ("Saved"), read out politely by screen readers. */
 const ToastProvider = ({ children }) => {
   const [toasts, setToasts] = useState([]);
-
   const dismiss = useCallback((id) => setToasts((list) => list.filter((toast) => toast.id !== id)), []);
 
   const notify = useCallback(
-    (message, { tone = 'success', duration = tone === 'error' ? 7000 : 4000 } = {}) => {
+    (message, { tone = 'success', action, duration = tone === 'error' || action ? 8000 : 4000 } = {}) => {
       nextId += 1;
       const id = nextId;
-      setToasts((list) => [...list.slice(-3), { id, message, tone }]);
-      if (duration) setTimeout(() => dismiss(id), duration);
+      setToasts((list) => [...list.slice(-2), { id, message, tone, action }]);
+      setTimeout(() => dismiss(id), duration);
     },
     [dismiss],
   );
@@ -29,32 +28,30 @@ const ToastProvider = ({ children }) => {
   return (
     <ToastContext value={notify}>
       {children}
-      <div
-        role="status"
-        aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-[400] flex flex-col items-stretch gap-2 p-4 sm:items-end"
-      >
-        {toasts.map((toast) => {
-          const tone = TONES[toast.tone] ?? TONES.info;
-          const Icon = tone.icon;
-          return (
-            <div
-              key={toast.id}
-              className={`pointer-events-auto flex w-full items-start gap-3 rounded-xl border bg-bg-secondary/95 px-4 py-3 shadow-2xl backdrop-blur-md sm:max-w-sm ${tone.className}`}
-            >
-              <Icon className="mt-0.5 shrink-0 text-lg" aria-hidden="true" />
-              <p className="flex-1 text-sm text-white">{toast.message}</p>
+      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex flex-col items-center gap-2 px-3 lg:bottom-6">
+        {toasts.map(({ id, message, tone, action }) => (
+          <div key={id} className="adm-toast pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl bg-ink py-1.5 pr-1.5 pl-3 text-white shadow-lg">
+            <span className={`grid size-7 shrink-0 place-items-center rounded-full text-ink ${TONES[tone].className}`}>
+              <Icon name={TONES[tone].icon} />
+            </span>
+            <p className="min-w-0 flex-1 py-1.5">{message}</p>
+            {action && (
               <button
                 type="button"
-                onClick={() => dismiss(toast.id)}
-                className="-m-1 rounded-md p-1 text-text-secondary transition-colors hover:text-white"
-                aria-label="Dismiss notification"
+                className="btn bg-white text-ink"
+                onClick={() => {
+                  dismiss(id);
+                  action.onClick();
+                }}
               >
-                <HiXMark aria-hidden="true" />
+                {action.label}
               </button>
-            </div>
-          );
-        })}
+            )}
+            <button type="button" onClick={() => dismiss(id)} className="btn btn-icon" aria-label="Dismiss">
+              <Icon name="close" />
+            </button>
+          </div>
+        ))}
       </div>
     </ToastContext>
   );
