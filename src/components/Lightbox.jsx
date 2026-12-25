@@ -1,67 +1,50 @@
-import { HiChevronLeft, HiChevronRight, HiXMark } from 'react-icons/hi2';
+import { useRef } from 'react';
+import { fill, useText } from '../lib/siteStore';
 import Dialog from './Dialog';
+import Icon from './Icon';
+import Picture from './Picture';
 
-/** Full-screen screenshot viewer: arrow keys / buttons to browse, Esc to close. */
+/** Full-screen image viewer: arrow keys, buttons or swipe to browse, Esc to close. */
 const Lightbox = ({ images, index, onClose, onChange }) => {
-  const open = index !== null;
-  const image = open ? images[index] : null;
+  const text = useText();
+  const open = index !== null && index !== undefined;
+  const entry = open ? images[index] : null;
   const count = images.length;
   const go = (step) => onChange((index + step + count) % count);
 
-  const handleKeyDown = (event) => {
-    if (count < 2) return;
-    if (event.key === 'ArrowRight') go(1);
-    if (event.key === 'ArrowLeft') go(-1);
+  const startX = useRef(null);
+  const swipe = {
+    onPointerDown: (event) => { startX.current = event.clientX; },
+    onPointerUp: (event) => {
+      if (startX.current !== null && count > 1 && Math.abs(event.clientX - startX.current) > 50) go(event.clientX < startX.current ? 1 : -1);
+      startX.current = null;
+    },
   };
 
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      label="Screenshot viewer"
-      className="h-[calc(100svh-2rem)] w-[calc(100vw-2rem)] max-w-6xl"
-    >
-      {image && (
-        <div className="flex h-full flex-col" onKeyDown={handleKeyDown}>
-          <div className="flex items-center justify-between gap-4 pb-3">
-            <p className="text-sm text-text-secondary" aria-live="polite">
-              {count > 1 ? `Screenshot ${index + 1} of ${count}` : 'Screenshot'}
-            </p>
-            <button type="button" onClick={onClose} className="btn btn-icon btn-secondary" aria-label="Close viewer">
-              <HiXMark className="text-xl" aria-hidden="true" />
-            </button>
+    <Dialog open={open} onClose={onClose} label={text.viewer} className="lightbox">
+      {entry && (
+        <div
+          className="lightbox-inner"
+          onKeyDown={(event) => {
+            if (count > 1 && event.key === 'ArrowRight') go(1);
+            if (count > 1 && event.key === 'ArrowLeft') go(-1);
+          }}
+        >
+          <div className="lightbox-bar">
+            <p aria-live="polite">{count > 1 && fill(text.imageCount, { current: index + 1, total: count })}</p>
+            <button type="button" className="round" onClick={onClose} aria-label={text.close}><Icon name="close" /></button>
           </div>
-
-          <figure className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-3">
-            <img
-              key={image.url}
-              src={image.url}
-              alt={image.alt || image.caption || `Screenshot ${index + 1}`}
-              className="min-h-0 max-w-full flex-1 rounded-xl object-contain"
-            />
-            {image.caption && <figcaption className="text-center text-sm text-text-secondary">{image.caption}</figcaption>}
-
-            {count > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => go(-1)}
-                  className="btn btn-icon btn-secondary absolute top-1/2 left-0 -translate-y-1/2 bg-bg-primary/70 sm:left-2"
-                  aria-label="Previous screenshot"
-                >
-                  <HiChevronLeft className="text-xl" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => go(1)}
-                  className="btn btn-icon btn-secondary absolute top-1/2 right-0 -translate-y-1/2 bg-bg-primary/70 sm:right-2"
-                  aria-label="Next screenshot"
-                >
-                  <HiChevronRight className="text-xl" aria-hidden="true" />
-                </button>
-              </>
-            )}
+          <figure {...swipe}>
+            <Picture key={entry.image.url} image={entry.image} priority alt={entry.image.alt || entry.caption} />
+            {entry.caption && <figcaption>{entry.caption}</figcaption>}
           </figure>
+          {count > 1 && (
+            <div className="lightbox-nav">
+              <button type="button" className="round" onClick={() => go(-1)} aria-label={text.previous}><Icon name="chevron-left" /></button>
+              <button type="button" className="round" onClick={() => go(1)} aria-label={text.next}><Icon name="chevron-right" /></button>
+            </div>
+          )}
         </div>
       )}
     </Dialog>

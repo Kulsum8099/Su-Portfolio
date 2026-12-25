@@ -1,45 +1,23 @@
 import { createBrowserRouter } from 'react-router';
-import PageLoader from './components/PageLoader';
 import PublicLayout from './layouts/PublicLayout';
-import HomePage from './pages/HomePage';
+import NotFound from './pages/NotFound';
 import RouteError from './pages/RouteError';
-import { loadCaseStudyPage, loadNotFoundPage, loadProjectsPage } from './routes/lazyPages';
+import SitePage from './pages/SitePage';
 
-// Route-level code splitting: a page's code downloads only when visited, so
-// visitors never download the admin panel.
+// Case studies download their code when visited. The admin panel is a separate app (admin.html).
 const lazyPage = (load) => async () => ({ Component: (await load()).default });
 
 export const router = createBrowserRouter([
   {
     element: <PublicLayout />,
     errorElement: <RouteError />,
-    hydrateFallbackElement: <PageLoader />,
+    hydrateFallbackElement: <div className="site" />,
     children: [
-      { index: true, element: <HomePage /> },
-      { path: 'projects', lazy: lazyPage(loadProjectsPage) },
-      { path: 'projects/:slug', lazy: lazyPage(loadCaseStudyPage) },
-      { path: '*', lazy: lazyPage(loadNotFoundPage) },
-    ],
-  },
-  {
-    path: 'admin',
-    lazy: lazyPage(() => import('./admin/AdminRoot')),
-    errorElement: <RouteError />,
-    hydrateFallbackElement: <PageLoader />,
-    children: [
-      { path: 'login', lazy: lazyPage(() => import('./admin/pages/LoginPage')) },
-      {
-        // Everything below requires a signed-in admin (AdminLayout checks).
-        lazy: lazyPage(() => import('./admin/AdminLayout')),
-        children: [
-          { index: true, lazy: lazyPage(() => import('./admin/pages/ProjectsListPage')) },
-          { path: 'projects/new', lazy: lazyPage(() => import('./admin/pages/ProjectEditorPage')) },
-          { path: 'projects/:id', lazy: lazyPage(() => import('./admin/pages/ProjectEditorPage')) },
-          { path: 'profile', lazy: lazyPage(() => import('./admin/pages/ProfileEditorPage')) },
-          { path: 'account', lazy: lazyPage(() => import('./admin/pages/AccountPage')) },
-          { path: '*', lazy: lazyPage(() => import('./admin/pages/AdminNotFound')) },
-        ],
-      },
+      { index: true, element: <SitePage slug="home" /> },
+      { path: 'projects/:slug', lazy: lazyPage(() => import('./pages/ProjectPage')) },
+      // Every other address is a page from the page builder.
+      { path: ':slug', element: <SitePage /> },
+      { path: '*', element: <NotFound /> },
     ],
   },
 ]);

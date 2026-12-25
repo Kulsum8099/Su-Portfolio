@@ -2,22 +2,14 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Umme Kulsum Suriya — UX/UI Designer Portfolio</title>
-    <meta name="description" content="Umme Kulsum Suriya — UX/UI designer crafting seamless, user-centered digital experiences that drive engagement and innovation." />
-    <meta name="theme-color" content="#070816" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- Title and description are filled in by vite.config.js, then replaced by the ones saved in the admin panel. -->
+    <title>%SITE_TITLE%</title>
+    <meta name="description" content="%SITE_DESCRIPTION%" />
+    <meta name="theme-color" content="#f5f3ea" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Umme Kulsum Suriya" />
-    <meta property="og:title" content="Umme Kulsum Suriya — UX/UI Designer Portfolio" />
-    <meta property="og:description" content="Case studies and work by Umme Kulsum Suriya, UX/UI designer: research, interface design and branding." />
-    <meta name="twitter:card" content="summary" />
-
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="preload" href="/fonts/mona-sans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/api/site" as="fetch" crossorigin />
   </head>
   <body>
     <div id="root"></div>

@@ -1,0 +1,107 @@
+{
+  "/images/about/at-the-desk.webp": [
+    96,
+    240,
+    480,
+    768,
+    1080
+  ],
+  "/images/about/avatar.webp": [
+    96,
+    240,
+    480
+  ],
+  "/images/about/portrait.webp": [
+    96,
+    240,
+    480,
+    768,
+    1080
+  ],
+  "/images/about/screen.webp": [
+    96,
+    240,
+    480,
+    768,
+    1080
+  ],
+  "/images/about/sketching.webp": [
+    96,
+    240,
+    480,
+    768,
+    1080
+  ],
+  "/images/about/studio-cat.webp": [
+    96,
+    240,
+    480,
+    768
+  ],
+  "/images/art/app-detail.webp": [
+    96,
+    240,
+    480,
+    768,
+    1080
+  ],
+  "/images/art/dashboard-detail.webp": [
+    96,
+    240,
+    480,
+    768
+  ],
+  "/images/art/hills.webp": [
+    96,
+    240,
+    480,
+    768,
+    1080,
+    1440,
+    1920
+  ],
+  "/images/art/meadow.webp": [
+    96,
+    240,
+    480,
+    768,
+    1080,
+    1440,
+    1920
+  ],
+  "/images/art/travel-detail.webp": [
+    96,
+    240,
+    480,
+    768,
+    1080
+  ],
+  "/images/art/wireframe.webp": [
+    96,
+    240,
+    480,
+    768,
+    1080
+  ],
+  "/images/projects/finwise.webp": [
+    96,
+    240,
+    480,
+    768,
+    1080
+  ],
+  "/images/projects/mediconnect.webp": [
+    96,
+    240,
+    480,
+    768,
+    1080
+  ],
+  "/images/projects/mytripmates.webp": [
+    96,
+    240,
+    480,
+    768,
+    1080
+  ]
+}

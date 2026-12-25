@@ -12,9 +12,13 @@ export class ApiError extends Error {
     this.kind = kind;
   }
 
-  /** True when the API itself can't be reached (offline, not deployed, database down). */
-  get isUnavailable() {
-    return this.kind !== 'http' || this.status >= 500;
+  /**
+   * True when this copy of the site has no API or database at all, such as a
+   * preview deployment. An outage is not that: saved content exists then, and
+   * showing anything else in its place would be wrong.
+   */
+  get isNotSetUp() {
+    return this.code === 'db_not_configured' || (this.kind === 'not_json' && this.status < 500);
   }
 }
 
