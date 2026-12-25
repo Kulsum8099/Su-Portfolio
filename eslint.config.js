@@ -25,6 +25,11 @@ export default defineConfig([
     languageOptions: { globals: globals.node },
   },
   {
+    // These also hold functions that run inside the browser page.
+    files: ['tests/browser/**/*.js'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
+  {
     files: ['shared/**/*.js'],
     extends: [js.configs.recommended],
     languageOptions: { globals: globals['shared-node-browser'] },
