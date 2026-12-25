@@ -13,14 +13,17 @@ export function securityHeaders(req, res, next) {
 
 // Content Security Policy for the site itself. Keep in sync with the
 // "headers" section of vercel.json, which applies the same policy there.
-const SITE_CSP = [
+export const SITE_CSP = [
   "default-src 'self'",
   "script-src 'self'",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
   "img-src 'self' data: blob: https:",
   "connect-src 'self'",
-  "frame-ancestors 'none'",
+  "media-src 'self' https:",
+  // Videos and prototypes in case studies; the admin panel previews pages in a frame.
+  "frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com https://www.figma.com https://embed.figma.com",
+  "frame-ancestors 'self'",
   "base-uri 'self'",
   "form-action 'self'",
   "object-src 'none'",
@@ -31,7 +34,7 @@ export function siteSecurityHeaders(req, res, next) {
   res.set({
     'Content-Security-Policy': [...SITE_CSP, ...(req.secure ? ['upgrade-insecure-requests'] : [])].join('; '),
     'X-Content-Type-Options': 'nosniff',
-    'X-Frame-Options': 'DENY',
+    'X-Frame-Options': 'SAMEORIGIN',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), browsing-topics=()',
   });

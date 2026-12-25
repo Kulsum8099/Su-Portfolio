@@ -54,18 +54,13 @@ describe('passwordProblem', () => {
 
 describe('normalizeProjectInput', () => {
   it('keeps only known fields and trims text', () => {
-    const result = normalizeProjectInput({
-      title: '  Finwise  ',
-      isAdmin: true,
-      $where: 'sleep(1000)',
-      caseStudy: { problem: '  Too many apps \r\n', hacked: 'x' },
-    });
+    const result = normalizeProjectInput({ title: '  Finwise  ', isAdmin: true, $where: 'sleep(1000)', summary: ' Hi \r\n' });
     assert.equal(result.title, 'Finwise');
     assert.equal(result.slug, 'finwise');
-    assert.equal(result.caseStudy.problem, 'Too many apps');
+    assert.equal(result.summary, 'Hi');
     assert.equal('isAdmin' in result, false);
     assert.equal('$where' in result, false);
-    assert.equal('hacked' in result.caseStudy, false);
+    assert.equal('blocks' in result, false, 'an untouched case study is not overwritten');
   });
 
   it('coerces flags and status strictly', () => {
@@ -79,28 +74,15 @@ describe('normalizeProjectInput', () => {
     const result = normalizeProjectInput({
       technologies: ['Figma', ' Figma ', '', 'Maze'],
       links: [{ label: '', url: '' }, { label: 'Live', url: 'https://x.com' }, { label: 'No URL' }],
-      caseStudy: {
-        goals: ['  ', 'Faster booking'],
-        features: [{ title: '', description: '' }, { title: 'Search' }],
-        gallery: [{ url: '', alt: '', caption: '', width: 100 }, { url: '/a.png', width: '640', height: 480.5 }],
-      },
+      previews: [{ image: { url: '', width: 100 } }, { image: { url: '/a.png', width: '640', height: 480.5 } }],
     });
     assert.deepEqual(result.technologies, ['Figma', 'Maze']);
-    assert.deepEqual(result.links, [
-      { label: 'Live', url: 'https://x.com' },
-      { label: 'No URL', url: '' },
-    ]);
-    assert.deepEqual(result.caseStudy.goals, ['Faster booking']);
-    assert.deepEqual(result.caseStudy.features, [{ title: 'Search', description: '' }]);
-    assert.deepEqual(result.caseStudy.gallery, [{ url: '/a.png', alt: '', caption: '', width: 640, height: null }]);
+    assert.deepEqual(result.links, [{ label: 'Live', url: 'https://x.com' }, { label: 'No URL', url: '' }]);
+    assert.deepEqual(result.previews, [{ image: { url: '/a.png', alt: '', width: 640, height: null, focus: 'center' } }]);
   });
 
   it('ignores non-object input safely', () => {
-    for (const value of [null, undefined, 'x', 42, ['a']]) {
-      const result = normalizeProjectInput(value);
-      assert.equal(result.title, '');
-      assert.deepEqual(result.caseStudy.outcomes, []);
-    }
+    for (const value of [null, undefined, 'x', 42, ['a']]) assert.equal(normalizeProjectInput(value).title, '');
   });
 });
 
@@ -110,13 +92,12 @@ describe('normalizeProfileInput', () => {
       name: ' Kulsum ',
       email: ' Me@Example.COM ',
       experience: [{ title: 'Designer', organization: 'Studio', period: '2024', extra: 'x' }, {}],
-      tools: [{ name: 'Figma', icon: 'figma' }, { color: '#fff' }],
       skills: ['UX', 'UX', ''],
     });
     assert.equal(result.name, 'Kulsum');
     assert.equal(result.email, 'me@example.com');
-    assert.deepEqual(result.experience, [{ title: 'Designer', organization: 'Studio', period: '2024' }]);
-    assert.deepEqual(result.tools, [{ name: 'Figma', icon: 'figma', abbr: '', color: '#8B5CF6' }]);
+    assert.equal(result.experience.length, 1);
+    assert.equal('extra' in result.experience[0], false);
     assert.deepEqual(result.skills, ['UX']);
   });
 });

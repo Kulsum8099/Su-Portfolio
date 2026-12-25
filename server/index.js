@@ -20,6 +20,7 @@ if (existsSync(indexHtml)) {
     '/assets',
     express.static(join(dist, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }),
   );
+  app.use('/fonts', express.static(join(dist, 'fonts'), { immutable: true, maxAge: '1y', fallthrough: false }));
   app.use(express.static(dist, { index: false, maxAge: '1h' }));
   // Client-side routes (/projects/…, /admin/…) all load the single-page app.
   app.use((req, res, next) => {

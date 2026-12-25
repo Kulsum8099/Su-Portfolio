@@ -1,6 +1,5 @@
 import mongoose from 'mongoose';
 import { EMAIL_PATTERN, LIMITS } from '../../shared/content.js';
-import { text } from './fields.js';
 
 const adminSchema = new mongoose.Schema(
   {
@@ -13,7 +12,7 @@ const adminSchema = new mongoose.Schema(
       maxlength: [LIMITS.email, 'Email is too long.'],
       match: [EMAIL_PATTERN, 'Enter a valid email address.'],
     },
-    name: text('Name', LIMITS.name),
+    name: { type: String, trim: true, default: '', maxlength: LIMITS.name },
     // Never returned unless explicitly requested with .select('+passwordHash').
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: ['admin'], default: 'admin' },

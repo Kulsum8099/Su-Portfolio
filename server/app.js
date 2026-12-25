@@ -1,4 +1,5 @@
-// The Express application behind every /api route. It runs unchanged as a
+// The Express application behind every /api route (and sitemap, robots and
+// link previews). It runs unchanged as a
 // local server (server/index.js) and as a Vercel Serverless Function
 // (api/index.js).
 import express from 'express';
@@ -8,8 +9,9 @@ import { connectToDatabase, DatabaseConfigError } from './db.js';
 import { withDatabase } from './middleware/database.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
 import { requireSameOrigin, securityHeaders } from './middleware/security.js';
-import { adminRouter } from './routes/admin.js';
+import { adminRouter } from './routes/admin/index.js';
 import { authRouter } from './routes/auth.js';
+import { crawlerRouter } from './routes/crawlers.js';
 import { publicRouter } from './routes/public.js';
 
 async function health(req, res) {
@@ -32,8 +34,8 @@ function createApiRouter() {
   api.use(securityHeaders);
   api.get('/health', health);
   api.use(requireSameOrigin);
-  api.use(express.json({ limit: '256kb' }));
-  api.use(['/auth', '/admin', '/projects', '/profile', '/images'], withDatabase);
+  api.use(express.json({ limit: '1mb' }));
+  api.use(['/auth', '/admin', '/site', '/projects', '/images', '/messages'], withDatabase);
   api.use('/auth', authRouter);
   api.use('/admin', adminRouter);
   api.use(publicRouter);
@@ -47,6 +49,8 @@ export function createApp() {
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy);
   app.use('/api', createApiRouter());
+  // vercel.json sends /sitemap.xml, /robots.txt and link-preview bots here too.
+  app.use(crawlerRouter);
   return app;
 }
 

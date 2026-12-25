@@ -17,3 +17,10 @@ export const notFound = (message = 'Not found.') => new HttpError(404, message, 
 
 export const unauthorized = (message = 'Please sign in to continue.') =>
   new HttpError(401, message, { code: 'unauthorized' });
+
+/** Stops a save when `errors` (path → message) has entries. */
+export function assertValid(errors) {
+  if (Object.keys(errors).length > 0) {
+    throw new HttpError(400, 'Some fields need attention.', { code: 'validation_failed', fields: errors });
+  }
+}

@@ -14,7 +14,7 @@ const DATABASE_DOWN = new Set([
 ]);
 
 const DUPLICATE_MESSAGES = {
-  slug: 'Another project already uses this URL slug.',
+  slug: 'Another page or project already uses this address.',
   email: 'An admin with this email already exists.',
 };
 
@@ -66,7 +66,7 @@ export function errorHandler(error, req, res, next) {
   // body-parser errors (invalid JSON, payload too large, wrong charset…)
   if (error?.type === 'entity.too.large') {
     const message = req.path.endsWith('/uploads')
-      ? 'Images must be 4 MB or smaller.'
+      ? 'Files must be 4 MB or smaller.'
       : 'The request is too large.';
     return send(res, 413, { message, code: 'payload_too_large' });
   }

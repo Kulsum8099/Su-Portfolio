@@ -1,11 +1,7 @@
-// Built-in copy of the portfolio projects. The site falls back to this when
-// the API/database is unreachable (for example before MongoDB is set up),
-// and `npm run db:seed` copies it into MongoDB as the starting content.
-// Plain data only — no asset imports — so Node scripts can import it too.
-
-export const fallbackProjects = [
+// Starting projects for a new database (see starter.js). Results and research
+// numbers were carried over from the earlier site: check them in Admin → Projects.
+export const starterProjects = [
   {
-    id: 'medi-connect',
     slug: 'medi-connect',
     title: 'Medi-Connect',
     subtitle: 'Healthcare Simplified',
@@ -47,7 +43,6 @@ export const fallbackProjects = [
     },
   },
   {
-    id: 'finwise',
     slug: 'finwise',
     title: 'Finwise',
     subtitle: 'Finance app',
@@ -89,7 +84,6 @@ export const fallbackProjects = [
     },
   },
   {
-    id: 'my-trip-mates',
     slug: 'my-trip-mates',
     title: 'My Trip Mates',
     subtitle: 'Travel platform',

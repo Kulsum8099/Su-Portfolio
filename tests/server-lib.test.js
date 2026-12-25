@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { resolveDbName } from '../server/db.js';
 import { parseCookies } from '../server/lib/cookies.js';
-import { detectImageType, uploadedImageId } from '../server/lib/images.js';
+import { detectFileType } from '../server/lib/images.js';
 import { hashPassword, needsRehash, verifyPassword } from '../server/lib/password.js';
 import { isAllowedOrigin } from '../server/middleware/security.js';
 
@@ -46,30 +46,20 @@ describe('parseCookies', () => {
   });
 });
 
-describe('detectImageType', () => {
+describe('detectFileType', () => {
   const pad = (bytes) => Buffer.concat([Buffer.from(bytes), Buffer.alloc(16)]);
   it('recognizes images by their bytes, not their name', () => {
-    assert.equal(detectImageType(pad([0xff, 0xd8, 0xff, 0xe0])), 'image/jpeg');
-    assert.equal(detectImageType(pad([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), 'image/png');
-    assert.equal(detectImageType(pad([...Buffer.from('GIF89a')])), 'image/gif');
-    assert.equal(detectImageType(Buffer.from('RIFF\x00\x00\x00\x00WEBPVP8 ', 'latin1')), 'image/webp');
-    assert.equal(detectImageType(Buffer.from('\x00\x00\x00\x1cftypavif\x00\x00', 'latin1')), 'image/avif');
+    assert.equal(detectFileType(pad([0xff, 0xd8, 0xff, 0xe0])), 'image/jpeg');
+    assert.equal(detectFileType(pad([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), 'image/png');
+    assert.equal(detectFileType(pad([...Buffer.from('GIF89a')])), 'image/gif');
+    assert.equal(detectFileType(Buffer.from('RIFF\x00\x00\x00\x00WEBPVP8 ', 'latin1')), 'image/webp');
+    assert.equal(detectFileType(Buffer.from('\x00\x00\x00\x1cftypavif\x00\x00', 'latin1')), 'image/avif');
   });
 
   it('rejects SVG, HTML and other files', () => {
-    assert.equal(detectImageType(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>')), null);
-    assert.equal(detectImageType(Buffer.from('<!doctype html><script>alert(1)</script>')), null);
-    assert.equal(detectImageType(Buffer.alloc(4)), null);
-  });
-});
-
-describe('uploadedImageId', () => {
-  it('only matches this API’s image URLs', () => {
-    const id = '0123456789abcdef0123456789abcdef';
-    assert.equal(uploadedImageId(`/api/images/${id}`), id);
-    assert.equal(uploadedImageId(`https://cdn.example/api/images/${id}`), null);
-    assert.equal(uploadedImageId('/api/images/0123456789abcdef01234567'), null, 'old ObjectId-style ids are not uploads');
-    assert.equal(uploadedImageId('/images/projects/finwise.webp'), null);
+    assert.equal(detectFileType(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>')), null);
+    assert.equal(detectFileType(Buffer.from('<!doctype html><script>alert(1)</script>')), null);
+    assert.equal(detectFileType(Buffer.alloc(4)), null);
   });
 });
 

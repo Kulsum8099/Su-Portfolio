@@ -23,6 +23,22 @@ export function resolveDbName(uri, explicitName) {
   return (match?.[1] && decodeURIComponent(match[1])) || DEFAULT_DB_NAME;
 }
 
+/** Names of databases that are safe to experiment in. */
+export const isDisposableDbName = (name) => /_(staging|preview|test|dev)$/.test(name);
+
+/**
+ * Preview deployments share a dashboard with production, so one wrong variable
+ * could point them at live data. They only connect to clearly named databases;
+ * without one, the preview shows the starter content instead.
+ */
+export function assertSafeDatabase(name, environment = process.env.VERCEL_ENV) {
+  if (environment === 'preview' && !isDisposableDbName(name)) {
+    throw new DatabaseConfigError(
+      'This preview is not connected to a database. Set MONGODB_DB_NAME for the Preview environment to a name ending in _staging or _preview.',
+    );
+  }
+}
+
 // A single connection per process, kept on globalThis so warm serverless
 // invocations (and dev reloads) reuse it instead of opening new ones.
 const state = (globalThis.__suPortfolioDb ??= { promise: null });
@@ -39,9 +55,15 @@ export async function connectToDatabase() {
     throw new DatabaseConfigError('MONGODB_URI must start with "mongodb://" or "mongodb+srv://".');
   }
 
+  const dbName = resolveDbName(config.mongoUri, config.mongoDbName);
+  assertSafeDatabase(dbName);
+
   state.promise ??= mongoose
     .connect(config.mongoUri, {
-      dbName: resolveDbName(config.mongoUri, config.mongoDbName),
+      dbName,
+      // Collections and indexes are only created on purpose (npm run db:init).
+      autoIndex: false,
+      autoCreate: false,
       appName: 'su-portfolio',
       maxPoolSize: 10,
       serverSelectionTimeoutMS: 8000,

@@ -1,23 +1,37 @@
-// Shapes database documents (from .lean() or .toObject()) for API responses.
+// Shapes database documents (from .lean()) for the admin panel.
+import { normalizePageInput, normalizeProfileInput, normalizeProjectInput } from '../../shared/normalize.js';
+import { projectBlocks } from '../../shared/cms/site.js';
 
-export const PROJECT_SUMMARY_FIELDS =
-  'slug title subtitle category accent summary coverImage technologies featured status order publishedAt updatedAt';
+const meta = (doc) => ({
+  id: String(doc._id),
+  revision: doc.revision ?? 0,
+  createdAt: doc.createdAt ?? null,
+  updatedAt: doc.updatedAt ?? null,
+});
 
-const without = (doc, keys) => {
-  const copy = { ...doc };
-  for (const key of keys) delete copy[key];
-  return copy;
-};
+export const adminProject = (doc) => ({
+  ...normalizeProjectInput(doc),
+  slug: doc.slug,
+  blocks: projectBlocks(doc),
+  order: doc.order ?? 0,
+  publishedAt: doc.publishedAt ?? null,
+  ...meta(doc),
+});
 
-export function serializeProject(doc) {
-  if (!doc) return null;
-  return { id: String(doc._id), ...without(doc, ['_id', '__v']) };
-}
+export const adminProfile = (doc) => ({ ...normalizeProfileInput(doc), ...(doc._id ? meta(doc) : { revision: 0 }) });
 
-export function serializeProfile(doc) {
-  if (!doc) return null;
-  return without(doc, ['_id', '__v', 'key']);
-}
+/** The editor works on the draft when there is one. */
+export const adminPage = (doc) => ({
+  ...normalizePageInput(doc.draft ?? doc),
+  liveSlug: doc.slug,
+  system: doc.system === true,
+  status: doc.status,
+  hasDraft: Boolean(doc.draft),
+  order: doc.order ?? 0,
+  ...meta(doc),
+});
+
+export const adminEntry = (doc, data) => ({ data, visible: doc.visible !== false, order: doc.order ?? 0, ...meta(doc) });
 
 export const serializeAdmin = (admin) => ({
   id: String(admin._id),

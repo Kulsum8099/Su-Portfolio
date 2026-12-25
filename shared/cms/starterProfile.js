@@ -1,12 +1,8 @@
-// Built-in profile, contact details and resume. Used when the API/database
-// is unreachable and as the seed for `npm run db:seed`. Edit the live copy
-// from the admin panel (Admin → Profile) once MongoDB is connected.
-//
-// NOTE: the experience, education and certification entries below were
-// carried over from the previous hard-coded resume — review them in the
-// admin panel and replace anything that is not yours.
-
-export const fallbackProfile = {
+// Starting profile for a new database (see starter.js). Edit the live copy in
+// Admin → Profile. The experience, education and certificates were carried over
+// from the earlier hard-coded résumé: review them and remove anything that is
+// not accurate.
+export const starterProfile = {
   name: 'Umme Kulsum Suriya',
   role: 'UX-UI Designer',
   email: 'kulsumsuraiya44@gmail.com',
@@ -69,16 +65,15 @@ export const fallbackProfile = {
     'Basic HTML & CSS',
   ],
 
-  // `icon` picks a brand glyph (see TOOL_ICON_KEYS); tools without one show
-  // a coloured tile with the short label instead.
+  // Tools without an icon show the short label instead.
   tools: [
-    { name: 'Figma', icon: 'figma', abbr: '', color: '#A259FF' },
-    { name: 'Illustrator', icon: '', abbr: 'Ai', color: '#FF9A00' },
-    { name: 'Photoshop', icon: '', abbr: 'Ps', color: '#31A8FF' },
-    { name: 'Miro', icon: 'miro', abbr: '', color: '#FFD02F' },
-    { name: 'After Effects', icon: '', abbr: 'Ae', color: '#9999FF' },
-    { name: 'Premiere Pro', icon: '', abbr: 'Pr', color: '#9999FF' },
-    { name: 'XD', icon: '', abbr: 'Xd', color: '#FF61F6' },
-    { name: 'ChatGPT', icon: 'openai', abbr: '', color: '#10A37F' },
+    { name: 'Figma', icon: 'figma', abbr: '', color: '#A259FF', category: 'Design', note: 'Where every project lives' },
+    { name: 'Illustrator', icon: '', abbr: 'Ai', color: '#FF9A00', category: 'Graphics', note: 'Logos and icons' },
+    { name: 'Photoshop', icon: '', abbr: 'Ps', color: '#31A8FF', category: 'Graphics', note: 'Photos and mock-ups' },
+    { name: 'Miro', icon: 'miro', abbr: '', color: '#FFD02F', category: 'Research', note: 'Workshops and user flows' },
+    { name: 'After Effects', icon: '', abbr: 'Ae', color: '#9999FF', category: 'Motion', note: 'Interface animation' },
+    { name: 'Premiere Pro', icon: '', abbr: 'Pr', color: '#9999FF', category: 'Motion', note: 'Case study videos' },
+    { name: 'XD', icon: '', abbr: 'Xd', color: '#FF61F6', category: 'Design', note: 'Quick click-throughs' },
+    { name: 'ChatGPT', icon: 'openai', abbr: '', color: '#10A37F', category: 'Research', note: 'Sorting notes and drafts' },
   ],
 };
