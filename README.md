@@ -1,201 +1,161 @@
 # Umme Kulsum Suriya — Portfolio
 
-Portfolio site for a UX/UI designer, with a small built-in CMS. Visitors browse
-the home page, a projects archive and a dedicated case study page per project.
-The owner manages projects, case studies, images, the profile and the resume
-from a password-protected admin panel. Content is stored in MongoDB.
+Portfolio site for a UX/UI designer with its own content management system.
+Every text, image, section, page, colour and menu link on the site is edited in
+a password-protected admin panel and stored in MongoDB.
 
-- **Public site:** home (hero, intro, resume, featured projects), `/projects`
-  (all projects, filterable by category), `/projects/:slug` (case study), 404.
-- **Admin panel:** `/admin` — create, edit, publish/unpublish, feature,
-  reorder and delete projects; full case studies with screenshots; profile,
-  contact details and resume; password change.
-- **Resilient:** if the API or database is unreachable, the site still renders
-  the built-in content from `src/data/`.
+- **Public site:** home, projects, services, case studies and any page added in
+  the admin panel. A floating glass menu sits at the top, bottom, left or right.
+- **Admin panel** at `/admin`: pages built from sections, projects with
+  block-based case studies, services, testimonials, questions, media, messages
+  and site-wide settings, with a live preview next to the form.
 
 ## Tech stack
 
 | Layer | Tools |
 | --- | --- |
-| Frontend | React 19, Vite 8, Tailwind CSS 4, React Router 7, GSAP + ScrollTrigger, Lenis |
-| Backend | Node.js ≥ 20.19, Express 5, Mongoose 9 (MongoDB, GridFS for images) |
-| Hosting | Vercel (site + serverless API), or any Node host (`npm start`) |
-| Quality | ESLint, Node's built-in test runner |
+| Public site | React 19, React Router 7, Vite 8, plain CSS, no animation library |
+| Admin panel | Same app, loaded separately, with Tailwind CSS 4 |
+| Backend | Node.js 20.19 or newer, Express 5, Mongoose 9 (MongoDB, GridFS for uploads), sharp |
+| Hosting | Vercel (site and serverless API), or any Node host (`npm start`) |
+| Quality | ESLint, Node's test runner, Playwright with axe |
 
 ## Getting started
 
-Requirements: **Node.js 20.19+** (22 LTS recommended) and a MongoDB database
-(free MongoDB Atlas cluster or local MongoDB — see
-**[DATABASE_SETUP.md](DATABASE_SETUP.md)**).
+You need **Node.js 20.19+** and a MongoDB database made for trying things out.
+[DATABASE_SETUP.md](DATABASE_SETUP.md) explains how to get one. Do not point your
+computer at the live database.
 
 ```bash
 npm install
 cp .env.example .env          # PowerShell: Copy-Item .env.example .env
-# edit .env and set MONGODB_URI (see DATABASE_SETUP.md)
+# edit .env: MONGODB_URI, and MONGODB_DB_NAME=su_portfolio_dev
 
 npm run db:check              # verify the connection
-npm run db:init               # create collections and indexes
-npm run db:seed               # import the current projects + resume
+npm run db:migrate            # create collections and the starter content
 npm run admin:create          # create your admin login
-
-npm run dev                   # site: http://localhost:5173  admin: http://localhost:5173/admin
+npm run dev                   # http://localhost:5173 and http://localhost:5173/admin
 ```
 
-`npm run dev` starts the Vite dev server and the API side by side (Vite proxies
-`/api` to the API on port 5050 and the API restarts on changes). Without a
-database the site still runs with the built-in content; the admin panel
-explains what is missing.
+No database yet? `npm run build` and then `npm run demo` start the whole site,
+admin panel included, on a throwaway database in memory. The sign-in details are
+printed; everything is gone when you stop it.
 
-### Production build
-
-```bash
-npm run build                 # builds the site into dist/
-npm start                     # serves dist/ + the API on PORT (default 5050)
-```
-
-On Vercel, only `npm run build` runs — `vercel.json` routes `/api/*` to the
-serverless function in `api/index.js`. See
-[DATABASE_SETUP.md → Deployment](DATABASE_SETUP.md#6-deployment-configuration).
-
-## Scripts
+## Commands
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Vite dev server + API with auto-restart |
-| `npm run dev:client` / `npm run dev:api` | Only the frontend / only the API |
-| `npm run build` | Production build into `dist/` |
-| `npm start` | Production server (built site + API) |
-| `npm run preview` | Preview `dist/` with Vite (proxies `/api` to a running API) |
+| `npm run dev` | Site and API together, restarting on changes |
+| `npm run build` / `npm start` | Build into `dist/` / serve `dist/` and the API |
+| `npm run demo` | The built site on a throwaway database |
 | `npm run lint` | ESLint |
-| `npm test` | Unit tests; API integration tests too when `TEST_MONGODB_URI` is set |
-| `npm run db:check` | Test the MongoDB connection and show what the database contains |
-| `npm run db:init` | Create collections and indexes (safe to re-run) |
-| `npm run db:seed` | Import the built-in content (never overwrites) |
-| `npm run db:seed:force` | Import and overwrite the seeded projects and profile |
-| `npm run admin:create` | Create an admin account (interactive) |
-| `npm run admin:reset` | Set a new password for an existing admin |
+| `npm test` | Unit and API tests on an in-memory database |
+| `npm run test:browser` | Browser checks on the built site (see Testing) |
+| `npm run db:check` | Test the connection and show what the database holds |
+| `npm run db:migrate` | Bring a database up to date; add `-- --dry-run` to only list the changes |
+| `npm run db:backup` | Save a copy of the database in `backups/` |
+| `npm run db:restore -- <file>` | Put a backup into a staging, preview, test or dev database |
+| `npm run admin:create` / `admin:reset` | Create an admin login / set a new password |
+| `npm run assets:icons` / `assets:images` | Rebuild the icon file / the resized built-in images |
 
 ## Using the admin panel
 
-Open **`/admin`** and sign in. There is no sign-up page; accounts are created
-with `npm run admin:create` (details in DATABASE_SETUP.md).
+| Screen | What you do there |
+| --- | --- |
+| **Dashboard** | See messages, drafts and what still needs attention |
+| **Pages** | Add, order, hide, copy and remove sections; page address, title and sharing image; publish or keep a draft |
+| **Projects** | Name, cover, role, tools and results, plus a case study made of blocks: text, images, galleries, before and after, videos, Figma embeds, numbers, quotes and more |
+| **Services, testimonials, questions and other lists** | Entries that sections on any page can show |
+| **Profile** | Contact details, social links, work history, résumé file |
+| **Settings** | Name and logo, fonts and colours, menu, footer, contact popup, loading screen and cursor, search engines, and every small text on the site |
+| **Media** | All uploads with their descriptions; files in use cannot be deleted |
+| **Messages** | What visitors sent with the contact form |
 
-- **Projects** — the list shows status and featured flags; publish/unpublish,
-  feature, reorder (arrows), preview, edit or delete each project.
-- **Project editor** — basics (title, URL slug, subtitle, category, accent
-  colour, summary), cover image, details (role, client, timeline, tools, links)
-  and the case study: overview, problem, goals, research, solution, key
-  features, implementation process, screenshots and outcomes. Sections left
-  empty are hidden on the public page. Separate paragraphs with a blank line.
-  Outcomes that start with a number ("40% faster…") are shown as metrics.
-  *Preview page* shows drafts on the real page; **Ctrl/⌘ + S** saves; leaving
-  with unsaved changes asks for confirmation.
-- **Images** — upload by clicking or dragging (resized in the browser to at
-  most 2000 px and converted to WebP, stored in MongoDB), or paste an `https://`
-  image URL. Uploads that are no longer used are deleted automatically.
-- **Featured** — featured projects lead the home page in the list's order;
-  when none are featured, the home page shows every published project. The
-  `/projects` page always lists all published projects.
-- **Profile & resume** — name, role, contact details (shown as links in the
-  resume; the email powers the footer call to action), social links, about
-  quote, experience, education, certifications, skills and tools.
-- **Account** — change the password (signs out other devices).
+Good to know:
 
-Changes appear on the site on the next page load (within about 30 seconds on
-Vercel because of edge caching).
+- Settings and lists are live as soon as they are saved. Pages have a draft
+  until you publish them.
+- The person who saved sees the change on the next page load, everyone else
+  within a few seconds.
+- The last 20 versions of each page, project and settings screen can be opened again.
+- If two windows edit the same thing, the second one is warned before it overwrites anything.
+- A field that is left empty stays empty on the site. Nothing is filled in for you.
+- Phones show the menu at the top or bottom only. A side menu would cover the text.
 
-## Project structure
+## How content works
+
+`shared/cms/` describes every editable field once. The API validates with that
+description, the admin panel draws its forms from it, the site reads its values,
+and a test proves that every text field reaches a page.
+
+To add a section: describe it in `shared/cms/sections.js`, draw it in
+`src/sections/`, and register it in `src/sections/index.jsx`. Its form, preview,
+validation and tests follow. Blocks work the same way with `shared/cms/blocks.js`
+and `src/blocks/CaseBlocks.jsx`.
+
+A database that was never set up shows the starter content. After
+`npm run db:migrate` (or the setup button in the admin panel) only saved content
+is shown. During a database outage visitors see the last saved copy if the host
+still has one, or a page that asks them to try again.
 
 ```text
-api/index.js            Vercel serverless entry (re-exports the Express app)
-server/                 API
-  app.js                Express app: security headers, routes, error handling
-  index.js              Standalone server (API + built site) for npm start / dev
-  config.js, env.js     Environment configuration (.env loading)
-  db.js                 MongoDB connection (cached, serverless-friendly)
-  models/               Project, Profile, Admin, Session, LoginAttempt schemas
-  routes/               public.js, auth.js, admin.js
-  middleware/           auth (sessions), security (headers, CSRF origin check), errors
-  lib/                  passwords, sessions, rate limiting, images (GridFS), serializers
-shared/                 Validation rules + input normalization used by API and admin UI
-scripts/                CLI: dev runner, db:check, db:init, db:seed, admin:create
+api/index.js        Vercel entry (the same Express app)
+server/             API: routes, models, sessions, images, search engine files
+shared/cms/         Field descriptions, starter content, validation
+scripts/            Database, admin and asset commands
 src/
-  main.jsx, App.jsx, router.jsx   Entry and routes (pages are code-split)
-  layouts/PublicLayout.jsx        Navbar, footer, background, cursor, smooth scrolling
-  pages/                Home, Projects archive, Case study, 404, route error
-  sections/             Home sections: Hero, Intro, Resume, ProjectIndex, Footer
-  components/           Shared UI (cards, dialog, lightbox, loader, cursor, …)
-  components/case-study/ Case study layout and blocks
-  admin/                Admin panel (auth, layout, pages, form components)
-  lib/                  API client, content loading + cache, smooth scrolling, intro
-  data/                 Built-in fallback content (also the seed data)
-  index.css             Design tokens and component classes
-tests/                  Unit tests + API integration tests
-public/images/projects/ Images used by the built-in projects
+  layouts/          Shell shared by all public pages
+  pages/            Page, project, 404 and error screens
+  sections/         Page sections
+  blocks/           Case study blocks
+  components/       Menu, footer, contact window, image viewer and other parts
+  styles/           Fonts, design tokens and shared styles of the public site
+  lib/              Content loading, theme, motion, preview
+  admin/            Admin panel
+tests/              Unit and API tests; tests/browser for browser checks
+docs/               Responsive checklist
 ```
-
-## Design system
-
-- **Tokens** live in `src/index.css` (`@theme`): colours (`bg-*`, `neon-*`,
-  `text-*`), fonts (`font-sans` Space Grotesk, `font-pixel` Press Start 2P) and
-  easing.
-- **Layout:** `container-page` (shared max width and gutters) and `section-y`
-  (vertical rhythm) on every section; `eyebrow` for small uppercase labels.
-- **Components:** `.btn` (+ `btn-primary`, `btn-secondary`, `btn-ghost`,
-  `btn-danger`, `btn-sm`, `btn-icon`), `.input`, `.surface`, `.glass`,
-  `.skeleton`.
-- **Accents** (`src/utils/accents.js`): coloured chips use dark text, which
-  meets WCAG AA contrast on every accent colour.
-- **Motion:** GSAP for entrances and scroll effects, Lenis for smooth
-  scrolling. Everything decorative is skipped when the OS asks for reduced
-  motion (no intro loader, no custom cursor, no pinned scrolling, content
-  visible immediately). Use `revealOnScroll()` from `src/animations/reveal.js`
-  for new scroll reveals.
 
 ## Security
 
-Admin accounts come only from the CLI. Passwords are hashed with scrypt.
-Sessions are httpOnly, `SameSite=Strict` cookies backed by hashed tokens in
-MongoDB, with expiry and sign-in rate limiting. Admin routes require the admin
-role. State-changing requests must come from the site's own origin. Inputs are
-validated and sanitized on the server, uploads are verified by content, and
-responses carry security headers (including a Content-Security-Policy).
-Secrets live only in environment variables. Full details are in
-[DATABASE_SETUP.md → Security guidelines](DATABASE_SETUP.md#7-security-guidelines).
+Admin accounts come only from the command line. Passwords are hashed with
+scrypt. Sessions are httpOnly, `SameSite=Strict` cookies backed by hashed tokens,
+with expiry and sign-in rate limiting. Requests that change data must come from
+the site's own origin. Input is validated on the server, and uploads are checked
+by content. Secrets live only in environment variables. More in
+[DATABASE_SETUP.md](DATABASE_SETUP.md#7-security-guidelines).
 
-The CSP is defined twice — `server/middleware/security.js` (for `npm start`)
-and `vercel.json` (for Vercel). Keep both in sync if you add external scripts,
-fonts or embeds.
+The Content-Security-Policy is defined twice: `server/middleware/security.js`
+(for `npm start`) and `vercel.json` (for Vercel). Keep both the same.
 
 ## Testing
 
 ```bash
 npm run lint
 npm test
+npm run build && npm run test:browser          # all browser checks
+npm run test:browser -- site                   # or some: responsive, coverage, site, admin
+node tests/browser/speed.js                    # loading times on a simulated phone and computer
 ```
 
-`npm test` runs the unit tests. To also run the API integration tests (sign-in,
-sessions, CSRF checks, validation, uploads, publishing, rate limiting), point
-`TEST_MONGODB_URI` at a **disposable** database (it is wiped):
+The browser checks need Chrome or Edge. They start their own site on a
+throwaway database and never touch a real one.
 
-```bash
-TEST_MONGODB_URI="mongodb://127.0.0.1:27017" npm test
-# PowerShell: $env:TEST_MONGODB_URI="mongodb://127.0.0.1:27017"; npm test
-```
+| Check | What it covers |
+| --- | --- |
+| `responsive` | 19 window sizes from 320 to 2560 px with short, normal, long and missing content, and every menu position |
+| `coverage` | Fills every text field with a unique marker and looks for each on the site |
+| `site` | Accessibility, links, menu, contact form, keyboard use, image viewer, reduced motion, outages |
+| `admin` | Every screen and field type: create, edit, order, hide, delete, publish, restore, upload |
+
+[docs/RESPONSIVE_CHECKLIST.md](docs/RESPONSIVE_CHECKLIST.md) lists what to look
+at by hand on real devices.
 
 ## Content to review
 
-Some of the original hard-coded content is still in the seed data and should be
-checked in *Admin → Profile & resume*:
+Check these before the site goes live:
 
-- **Resume entries** (experience, education, certifications, the "About me"
-  quote) were carried over from the earlier template and may not be yours.
-- **Project metrics** (e.g. "200K+ downloads") are the original placeholder
-  texts — replace them with real outcomes.
-
-The email (`kulsumsuraiya44@gmail.com`) and LinkedIn URL in the seed data are
-confirmed. The phone number and website come from an earlier draft.
-
-The seed data only matters until the database has content: once the profile is
-saved in the admin panel (or imported with `npm run db:seed`), the site shows
-the database version.
+- **Work history, education and certificates** came from an earlier template.
+- **Project numbers** such as "200K+ downloads" were placeholders.
+- **Testimonials** marked as samples need to be replaced or removed.
+- The **phone number and website** came from an earlier draft.

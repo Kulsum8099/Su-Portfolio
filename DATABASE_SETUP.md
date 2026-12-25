@@ -31,8 +31,18 @@ account, how to deploy, and what to do when something goes wrong.
 
 **Recommendation:** use **MongoDB Atlas** — the deployed site needs a database
 on the internet, and using the same kind of database locally avoids surprises.
-Use a *separate* database user (and ideally a separate database name) for local
-development and production.
+Keep live content and experiments apart, each with its own database **and** its
+own database user:
+
+| Database | Used by | User may read and write |
+| --- | --- | --- |
+| `su_portfolio` | The live site (Vercel *Production*) | only `su_portfolio` |
+| `su_portfolio_staging` | Preview deployments, including the `staging` branch | only `su_portfolio_staging` |
+| `su_portfolio_dev` | Your computer (`.env`) | only `su_portfolio_dev` |
+
+They can share one free cluster. Names ending in `_staging`, `_preview`, `_test`
+or `_dev` count as safe to experiment in; preview deployments and the restore
+command refuse every other name.
 
 ### Option A — MongoDB Atlas (step by step)
 
@@ -141,38 +151,7 @@ Copy the template and fill it in:
 cp .env.example .env        # PowerShell: Copy-Item .env.example .env
 ```
 
-Complete `.env.example` (placeholders only — the same file is in the repository):
-
-```env
-# ── MongoDB (required) ──────────────────────────────────────────────────────
-# Atlas: Database → Connect → Drivers. Local: mongodb://127.0.0.1:27017
-# URL-encode special characters in the password (@ → %40, : → %3A, / → %2F).
-MONGODB_URI=mongodb+srv://<db-username>:<db-password>@<cluster-host>/?retryWrites=true&w=majority&appName=<app-name>
-
-# Database name. Optional — defaults to "su_portfolio" (or the name in the URI path).
-MONGODB_DB_NAME=su_portfolio
-
-# ── Admin sessions (optional) ───────────────────────────────────────────────
-# Hours an idle admin session stays signed in (renewed while you are active).
-SESSION_TTL_HOURS=12
-
-# ── Server (optional) ───────────────────────────────────────────────────────
-# Port for the local API and for `npm start`. Most hosts set PORT themselves.
-PORT=5050
-
-# Extra site origins allowed to send admin requests, comma-separated.
-# Only needed if the API sits behind a proxy on a different host.
-ALLOWED_ORIGINS=
-
-# Reverse proxies in front of the server (1 for Vercel/Render/Railway/nginx).
-TRUST_PROXY=1
-
-# ── One-time admin creation (optional) ──────────────────────────────────────
-# Only for `npm run admin:create` in a non-interactive shell. Delete afterwards.
-# ADMIN_EMAIL=you@example.com
-# ADMIN_PASSWORD=<a-long-unique-password>
-# ADMIN_NAME=Your Name
-```
+The file explains each value. For your computer, use `MONGODB_DB_NAME=su_portfolio_dev`.
 
 ### All environment variables
 
@@ -185,7 +164,6 @@ TRUST_PROXY=1
 | `ALLOWED_ORIGINS` | No | — | Extra origins (e.g. `https://www.example.com`) allowed to send admin requests when a proxy changes the host name. Same-origin requests are always allowed. |
 | `TRUST_PROXY` | No | `1` | Number of reverse proxies in front of the server (used for client IPs in rate limiting and HTTPS detection). |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | No | — | Only for non-interactive `npm run admin:create`. Remove them afterwards. |
-| `TEST_MONGODB_URI`, `TEST_MONGODB_DB_NAME` | No | — | Only for the API integration tests. **That database is wiped.** |
 
 > ⚠️ Never prefix these variables with `VITE_`. Vite copies `VITE_*`
 > variables into the public JavaScript bundle. The server-side variables above
@@ -214,10 +192,11 @@ edited in code.
    ```text
    Connecting to mongodb+srv://<credentials>@cluster0.xxxxx.mongodb.net/ …
 
-   ✔ Connected to database "su_portfolio" (MongoDB 8.0.x).
-     Collections: admins, images.chunks, images.files, loginattempts, profiles, projects, sessions
+   ✔ Connected to database "su_portfolio_dev" (MongoDB 8.0.x).
+     Collections: admins, faqs, images.chunks, images.files, messages, pages, …
      Projects:    3 total, 3 published
      Profile:     saved
+     Pages:       3
      Admins:      1
    ```
 
@@ -241,35 +220,40 @@ edited in code.
 
 ## 5. Database initialization and the admin account
 
-Run these once per database (local and production each get their own):
+Run these once per database:
 
 ```bash
-npm run db:init        # collections + indexes (safe to re-run)
-npm run db:seed        # import the current site content (never overwrites)
-npm run admin:create   # create your admin login (asks for email + password)
+npm run db:migrate -- --dry-run   # lists what would be added, writes nothing
+npm run db:migrate                # collections, indexes and starter content
+npm run admin:create              # your admin login (asks for email + password)
 ```
 
-### What `db:init` creates
+### What `db:migrate` does
 
-| Collection | Holds | Indexes |
-| --- | --- | --- |
-| `projects` | Projects and their case studies | `slug` (unique), `status + order` |
-| `profiles` | Name, contact details, resume (one document) | `key` (unique) |
-| `admins` | Admin accounts (scrypt password hashes) | `email` (unique) |
-| `sessions` | Signed-in admin sessions (hashed tokens) | `admin`, `expiresAt` (**TTL** — expired sessions are deleted automatically) |
-| `loginattempts` | Failed sign-ins, for rate limiting | `key + createdAt`, `createdAt` (**TTL** 15 minutes) |
-| `images.files`, `images.chunks` | Uploaded images (GridFS) | `filename + uploadDate`, `files_id + n` (unique) |
+It only adds. Projects, profile and any other content you already have stay as
+they are, and running it again changes nothing.
 
-The app also creates any missing index on startup, so a forgotten `db:init`
-does not break anything — running it simply makes the setup explicit.
+1. Creates missing collections and indexes (also available alone as `npm run db:init`).
+2. Adds pages, settings, services, questions and the other starter content where there is none.
+3. Marks the database as set up. From then on the site shows only what is saved.
 
-### Seeding the starter content
+Until this has run, the site shows starter content for whatever is missing. An
+admin can also press the setup button on the dashboard instead of using step 2.
 
-`npm run db:seed` copies the built-in content from `src/data/projectsData.js`
-and `src/data/profileData.js` (the three existing projects and the resume) into
-the database, so the admin panel starts with what the site shows today.
-Existing documents are never overwritten; `npm run db:seed:force` overwrites
-the seeded projects and the profile.
+| Collection | Holds |
+| --- | --- |
+| `pages` | Pages and their sections, with drafts |
+| `projects` | Projects and case study blocks |
+| `settings` | Name, theme, menu, footer, contact popup, search engines, small texts |
+| `profiles` | Contact details, work history, résumé file |
+| Lists such as services, testimonials and questions | One collection each |
+| `messages` | Messages from the contact form |
+| `revisions` | The last 20 versions of pages, projects and settings |
+| `admins`, `sessions`, `loginattempts` | Accounts (hashed passwords), sign-ins, rate limits |
+| `images.files`, `images.chunks` | Uploads (GridFS) |
+
+Existing projects keep their old `caseStudy` data. It is converted to blocks when
+it is read, and saved as blocks the next time the project is saved.
 
 ### Creating the admin account
 
@@ -310,9 +294,10 @@ else, with security headers.
 
    | Variable | Environment | Value |
    | --- | --- | --- |
-   | `MONGODB_URI` | Production | Production connection string |
-   | `MONGODB_URI` | Preview (optional) | A **separate** user/database for preview deployments |
-   | `MONGODB_DB_NAME` | Production / Preview | e.g. `su_portfolio` / `su_portfolio_preview` (optional) |
+   | `MONGODB_URI` | Production | Connection string of the live database user |
+   | `MONGODB_DB_NAME` | Production | `su_portfolio` |
+   | `MONGODB_URI` | Preview | Connection string of the **staging** database user |
+   | `MONGODB_DB_NAME` | Preview | `su_portfolio_staging` |
    | `SESSION_TTL_HOURS` | All (optional) | e.g. `12` |
 
    Mark `MONGODB_URI` as **Sensitive**. Do not set `PORT` on Vercel.
@@ -321,12 +306,36 @@ else, with security headers.
    configures access for you).
 4. Deploy, then open `https://<your-domain>/api/health` and expect
    `"database": "connected"`.
-5. **Initialize the production database from your computer** (Vercel has no
-   shell): temporarily point `MONGODB_URI` in your local `.env` at the
-   production database, then run `npm run db:init`, `npm run db:seed` and
-   `npm run admin:create`. Switch `.env` back to your development database
-   afterwards.
-6. Sign in at `https://<your-domain>/admin`.
+5. Sign in at `https://<your-domain>/admin`.
+
+### Setting up the staging database
+
+Preview deployments never connect to a database whose name does not end in
+`_staging`, `_preview`, `_test` or `_dev`. Without one they show the starter
+content and have no admin panel. To get a working admin panel on staging:
+
+1. In Atlas, *Database Access → Add New Database User*. Choose *Specific
+   Privileges → readWrite* on `su_portfolio_staging` and an autogenerated password.
+2. In Vercel, add `MONGODB_URI` and `MONGODB_DB_NAME=su_portfolio_staging` for
+   the **Preview** environment only. Leave the Production values alone.
+3. On your computer, put the same two values in `.env`, then run
+   `npm run db:check`, `npm run db:migrate` and `npm run admin:create`.
+4. Redeploy the `staging` branch and open `/api/health` on its address.
+
+### Before this version goes live
+
+1. Save a copy of the live database: with its values in the terminal session
+   only (not in `.env`), run `npm run db:backup`.
+2. Run `npm run db:migrate -- --dry-run` and read the list, then run it without `--dry-run`.
+3. Merge and deploy. The old version ignores the new collections, so going back
+   to it stays possible.
+
+```powershell
+# PowerShell: only for this window, gone when you close it
+$env:MONGODB_URI = Read-Host "Connection string"
+$env:MONGODB_DB_NAME = "su_portfolio"
+npm run db:backup
+```
 
 ### Any Node.js host (Render, Railway, a VPS)
 
@@ -347,8 +356,8 @@ For a fixed outgoing IP (VPS, some paid plans), add only that IP to Atlas
 
 ### Static-only hosts (GitHub Pages, plain Netlify)
 
-These cannot run the API. The public site still works with the built-in
-content, but the admin panel will not. Either use one of the options above, or
+These cannot run the API. The public site shows the starter content there, and
+the admin panel does not work. Either use one of the options above, or
 deploy the API on a Node host and proxy `/api/*` to it from the static host;
 in that case set `ALLOWED_ORIGINS` on the API to the public site's origin.
 
@@ -394,22 +403,24 @@ in that case set `ALLOWED_ORIGINS` on the API to the public site's origin.
 - All input is validated on the server: unknown fields are dropped, lengths are
   limited, links and image URLs must be `http(s)` (no `javascript:` or `data:`),
   and query operators in user input are neutralized.
-- Uploads must be real JPEG/PNG/WebP/GIF/AVIF files (checked by content, not
-  by name), 4 MB at most. SVG is rejected.
+- Uploads must be real JPEG/PNG/WebP/GIF/AVIF images or PDF files (checked by
+  content, not by name), 4 MB at most. SVG is rejected.
 - Responses carry security headers (Content-Security-Policy, X-Frame-Options,
   nosniff, Referrer-Policy); admin and auth responses are never cached.
 
 **Backups**
 
-The free Atlas tier has no automatic backups. Export the database regularly
-(for example monthly) with the MongoDB Database Tools:
+The free Atlas tier has no automatic backups. Save a copy regularly, and before
+every update:
 
 ```bash
-mongodump --uri="<your MONGODB_URI>" --db=su_portfolio --out=./backup-YYYY-MM-DD
+npm run db:backup                                   # writes backups/<database>-<time>.json.gz
+npm run db:restore -- backups/<file>.json.gz        # staging, preview, test or dev databases only
 ```
 
-Store backups outside the repository (they contain your content and image
-files). Restore with `mongorestore`.
+Sign-ins are left out of the copy. It does contain your content, uploads,
+messages and hashed admin passwords, so store it somewhere private. `backups/` is
+ignored by git. To test a live backup, restore it into the staging database.
 
 ---
 
@@ -430,6 +441,8 @@ files). Restore with `mongorestore`.
 | Signed in, but saving says "Cross-site requests are not allowed" | The API is behind a proxy with a different host name | Set `ALLOWED_ORIGINS=https://<your-site-domain>` on the API. |
 | Sign-in "works" but you are immediately signed out | Site served over plain HTTP behind an HTTPS proxy, or a misconfigured proxy | Serve over HTTPS; set `TRUST_PROXY` to the number of proxies. |
 | Image upload fails: "Images must be 4 MB or smaller" | File is still too large after compression (e.g. a large GIF) | Export a smaller file or a WebP/PNG instead. |
-| Atlas reports storage close to 512 MB | Many large uploads on the free tier | Delete unused projects/images (unused uploads are cleaned automatically), or upgrade the cluster. |
-| Edits take ~30 seconds to appear on Vercel | CDN caching of public API responses | Expected. Use *Preview page* in the admin panel to see changes immediately. |
-| Site shows the old/built-in content | API unreachable, so the site fell back to `src/data` | Check `/api/health`; the browser console (dev) logs `[content] API unavailable …`. |
+| Atlas reports storage close to 512 MB | Many large uploads on the free tier | Delete unused files under *Media*, or upgrade the cluster. |
+| An edit is not visible to others yet | Shared caches keep a copy for up to 5 seconds | Wait a moment and reload. The browser that saved it skips the cache. |
+| Site shows the starter content | This database was never set up, or a preview has no safe database | Check `/api/health`, then run `npm run db:migrate`. |
+| Site says the page didn't load | The database cannot be reached | Check `/api/health` and `npm run db:check`. Saved content comes back with the connection. |
+| `bad auth` although the values look right | The user was deleted or its password changed in Atlas | *Database Access → Edit → Edit Password*, then update every place that uses it. |
