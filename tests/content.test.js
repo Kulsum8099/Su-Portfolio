@@ -66,7 +66,7 @@ describe('content', () => {
     assert.equal(response.json.settings.navigation.position, 'left');
     assert.equal(response.json.settings.navigation.blur, 40, 'numbers stay in range');
     assert.equal(response.headers.get('cache-control'), 'no-cache');
-    assert.match(response.headers.get('cdn-cache-control'), /^max-age=5$/);
+    assert.match(response.headers.get('cdn-cache-control'), /^max-age=5, stale-if-error=86400$/);
 
     const bad = await api.request('PUT', '/api/admin/settings/theme', { cookie, body: { data: { page: 'red; background: url(x)' } } });
     assert.equal(bad.status, 400);

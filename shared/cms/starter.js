@@ -38,7 +38,7 @@ const SETTINGS_SEED = {
       { label: 'Home', href: '/#home', icon: 'home', color: 'blue' },
       { label: 'About', href: '/#about', icon: 'user', color: 'purple' },
       { label: 'Services', href: '/#services', icon: 'layers', color: 'yellow' },
-      { label: 'Work', href: '/#work', icon: 'folder', color: 'pink' },
+      { label: 'Work', href: '/#projects', icon: 'folder', color: 'pink' },
       { label: 'Reviews', href: '/#reviews', icon: 'message', color: 'lemon' },
       { label: 'FAQs', href: '/#faqs', icon: 'help', color: 'green' },
       { label: 'Contact', href: CONTACT_LINK, icon: 'mail', color: 'blue' },
@@ -268,7 +268,7 @@ const HOME_SECTIONS = [
     data: { phrases: ['Selected work', 'Case studies'], dotColor: 'pink', speed: 24, background: 'plain', spacing: 'compact' },
   },
   {
-    type: 'projects', variant: 'windows', anchor: 'work',
+    type: 'projects', variant: 'windows', anchor: 'projects',
     data: {
       chip: chip('Projects', 'folder'),
       heading: 'Projects with\na story to tell',
@@ -320,7 +320,7 @@ const HOME_SECTIONS = [
         { type: 'compare', size: 'tall', title: 'From wireframe to final', color: 'dark', images: [{ image: IMAGES.wireframe }, { image: IMAGES.final }] },
         { type: 'image', size: 'small', title: 'A calm way of working', color: 'pink', images: [{ image: IMAGES.cat }] },
         { type: 'image', size: 'wide', title: 'Designed around your users', color: 'white', images: [{ image: IMAGES.travel }] },
-        { type: 'counter', size: 'small', title: 'freelance projects', value: 50, suffix: '+', color: 'lemon', images: [{ image: IMAGES.avatar }, { image: IMAGES.finwise }, { image: IMAGES.trip }] },
+        { type: 'counter', size: 'wide', title: 'freelance projects', value: 50, suffix: '+', color: 'lemon', images: [{ image: IMAGES.avatar }, { image: IMAGES.finwise }, { image: IMAGES.trip }] },
         { type: 'clock', size: 'small', title: 'Replies within 24 hours', icon: 'clock', color: 'purple' },
       ],
       background: 'paper',

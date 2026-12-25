@@ -86,7 +86,7 @@ export const BLOCKS = {
     fields: {
       url: videoUrl('Video link', { required: true }),
       title: text('Video title', { max: 120 }),
-      poster: image('Cover image'),
+      poster: image('Cover image', { decorative: true }),
       caption,
       width,
     },
@@ -105,7 +105,7 @@ export const BLOCKS = {
     fields: {
       url: videoUrl('Figma link', { required: true }),
       title: text('Title', { max: 120 }),
-      poster: image('Cover image'),
+      poster: image('Cover image', { decorative: true }),
       caption,
       width,
     },

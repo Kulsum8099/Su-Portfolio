@@ -19,7 +19,8 @@ export const publicRouter = Router();
 // CDN-Cache-Control may reuse a response for 5 seconds, which absorbs traffic
 // spikes; a saved change reaches every visitor within that time, and the
 // person who saved it sees it at once (the admin panel bypasses the cache).
-const cachePublic = (res) => res.set({ 'Cache-Control': 'no-cache', 'CDN-Cache-Control': 'max-age=5' });
+// During a database outage they may keep showing the last saved content.
+const cachePublic = (res) => res.set({ 'Cache-Control': 'no-cache', 'CDN-Cache-Control': 'max-age=5, stale-if-error=86400' });
 
 publicRouter.get('/site', async (req, res) => {
   const site = await readSite();

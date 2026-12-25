@@ -12,6 +12,7 @@ import { siteSecurityHeaders } from './middleware/security.js';
 
 const dist = join(resolve(dirname(fileURLToPath(import.meta.url)), '..'), 'dist');
 const indexHtml = join(dist, 'index.html');
+const adminHtml = join(dist, 'admin.html');
 
 if (existsSync(indexHtml)) {
   app.use(siteSecurityHeaders);
@@ -22,11 +23,12 @@ if (existsSync(indexHtml)) {
   );
   app.use('/fonts', express.static(join(dist, 'fonts'), { immutable: true, maxAge: '1y', fallthrough: false }));
   app.use(express.static(dist, { index: false, maxAge: '1h' }));
-  // Client-side routes (/projects/…, /admin/…) all load the single-page app.
+  // Client-side routes (/projects/…, /admin/…) all load a single-page app;
+  // the admin panel is an app of its own.
   app.use((req, res, next) => {
     if ((req.method !== 'GET' && req.method !== 'HEAD') || req.path.startsWith('/api/')) return next();
     res.set('Cache-Control', 'no-cache');
-    res.sendFile(indexHtml);
+    res.sendFile(/^\/admin(\/|$)/.test(req.path) ? adminHtml : indexHtml);
   });
 }
 

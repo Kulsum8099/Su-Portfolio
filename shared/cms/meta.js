@@ -18,6 +18,7 @@ export function pageMeta(site, { page, project, path = '/', origin = '', name = 
     title,
     description: plainText(custom.description || project?.summary || seo.description),
     image: absolute(image?.url, origin),
+    imageAlt: image?.alt ?? '',
     url: origin + path,
     twitter: seo.twitter ? `@${seo.twitter.replace(/^@/, '')}` : '',
     keywords: seo.keywords.join(', '),

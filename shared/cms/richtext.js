@@ -1,6 +1,6 @@
 // A small, safe subset of Markdown. It is parsed into plain data and drawn
 // with React elements, so stored text can never become HTML or script.
-import { isSafeHref } from './fields.js';
+import { isSafeHref } from './links.js';
 
 const INLINE = /(\*\*[^*\n]+\*\*|==[^=\n]+==|\*[^*\n]+\*|`[^`\n]+`|\[[^\]\n]+\]\([^)\s]+\))/g;
 

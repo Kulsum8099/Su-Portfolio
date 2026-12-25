@@ -70,6 +70,7 @@ crawlerRouter.get(/^\/(?!api(?:\/|$)|admin(?:\/|$)|assets\/|fonts\/|images\/)[^.
     ['property', 'og:description', meta.description],
     ['property', 'og:url', meta.url],
     ['property', 'og:image', meta.image],
+    ['property', 'og:image:alt', meta.imageAlt],
     ['name', 'twitter:card', meta.image ? 'summary_large_image' : 'summary'],
     ['name', 'twitter:site', meta.twitter],
   ].filter(([, , content]) => content);

@@ -105,8 +105,7 @@ export async function nextOrder(Model) {
  * Stores the starter content in a database that has none. Existing projects,
  * profile, pages, settings and entries are never changed. Safe to repeat.
  */
-export async function installStarter({ dryRun = false } = {}) {
-  const starter = starterContent();
+export async function installStarter({ dryRun = false, starter = starterContent() } = {}) {
   const created = [];
   const add = async (label, Model, content) => {
     created.push(label);
@@ -122,7 +121,7 @@ export async function installStarter({ dryRun = false } = {}) {
   if (!(await Profile.exists({ key: 'main' }))) await add('profile', Profile, normalizeProfileInput(starter.profile));
   if (!(await Project.exists({}))) {
     for (const [order, project] of starter.projects.entries()) {
-      const input = normalizeProjectInput({ ...project, blocks: blocksFromCaseStudy(project.caseStudy) });
+      const input = normalizeProjectInput({ ...project, blocks: project.blocks ?? blocksFromCaseStudy(project.caseStudy) });
       await add(`project ${input.slug}`, Project, { ...input, order, publishedAt: new Date() });
     }
   }

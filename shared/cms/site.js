@@ -112,3 +112,27 @@ export const starterProject = (slug) => {
   const project = starterProjects.find((item) => item.slug === slug);
   return project ? publicProject(project) : null;
 };
+
+/**
+ * Shows unsaved edits from the admin panel in its preview frame.
+ * @param patch any of: settings { group: data }, profile, page { slug, … },
+ *   collections { name: entries }, project
+ */
+export function applyPreview(site, patch) {
+  const next = { ...site, settings: { ...site.settings } };
+  for (const [group, data] of Object.entries(patch.settings ?? {})) {
+    const { fields } = SETTINGS[group];
+    next.settings[group] = visibleValues(fields, normalizeValues(fields, data));
+  }
+  if (patch.profile) next.profile = visibleValues(PROFILE_FIELDS, normalizeValues(PROFILE_FIELDS, patch.profile));
+  if (patch.page) {
+    const page = publicPage(patch.page);
+    next.pages = site.pages.some((item) => item.slug === page.slug)
+      ? site.pages.map((item) => (item.slug === page.slug ? page : item))
+      : [...site.pages, page];
+  }
+  for (const [name, entries] of Object.entries(patch.collections ?? {})) {
+    next[name] = buildSite({ [name]: entries.map((entry, order) => ({ ...entry, order })) })[name];
+  }
+  return next;
+}

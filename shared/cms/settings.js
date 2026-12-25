@@ -2,16 +2,9 @@
 import {
   color, icon, image, items, link, list, options, range, select, text, textarea, toggle,
 } from './fields.js';
+import { FONTS } from './fonts.js';
 import { buttonFields, chipFields, HEADING_HINT, pastel } from './sections.js';
 
-export const FONTS = {
-  'mona-sans': { label: 'Mona Sans', stack: '"Mona Sans", "Mona Sans fallback", system-ui, sans-serif' },
-  'bricolage-grotesque': { label: 'Bricolage Grotesque', stack: '"Bricolage Grotesque", system-ui, sans-serif' },
-  'space-grotesk': { label: 'Space Grotesk', stack: '"Space Grotesk", system-ui, sans-serif' },
-  inter: { label: 'Inter', stack: 'Inter, system-ui, sans-serif' },
-  'instrument-serif': { label: 'Instrument Serif (italic)', stack: '"Instrument Serif", Georgia, serif' },
-  system: { label: 'Visitor’s own system font', stack: 'system-ui, -apple-system, "Segoe UI", sans-serif' },
-};
 const fontOptions = Object.entries(FONTS).map(([value, { label }]) => ({ value, label }));
 
 export const POSITIONS = { top: 'Top', bottom: 'Bottom', left: 'Left', right: 'Right' };
@@ -21,7 +14,7 @@ const brand = {
   fields: {
     siteName: text('Website name', { required: true, max: 80 }),
     logoText: text('Logo text', { max: 30, hint: 'Shown when there is no logo image.' }),
-    logoImage: image('Logo image'),
+    logoImage: image('Logo image', { decorative: true }),
     favicon: image('Browser tab icon', { hint: 'A square PNG or WebP, at least 64 × 64 pixels.', decorative: true }),
     language: text('Language code', { max: 12, default: 'en', pattern: '^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$', patternMessage: 'Use a code such as en or bn.' }),
   },
